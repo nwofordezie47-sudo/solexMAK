@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOLEXMAK — Live Stock Market Monitor</title>
+  <meta name="description" content="Real-time stock market monitoring dashboard powered by TwelveData. Track indices, watchlist, charts, and market movers." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+          <path d="M2 16 L6 10 L10 13 L14 6 L18 9 L20 5" stroke="#00d4ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="20" cy="5" r="2" fill="#00d4ff"/>
+        </svg>
+      </div>
+      <span class="logo-text">SOLEXMAK</span>
+    </div>
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path d="M3 9H15M3 4H15M3 14H10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="#" class="nav-item active" id="nav-dashboard" onclick="showSection('dashboard', this)">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="2" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="10" y="2" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="2" y="10" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="10" y="10" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span>Dashboard</span>
+    </a>
+    <a href="#" class="nav-item" id="nav-watchlist" onclick="showSection('watchlist', this)">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2L11.09 6.26L16 7L12.5 10.14L13.18 15L9 12.77L4.82 15L5.5 10.14L2 7L6.91 6.26L9 2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span>Watchlist</span>
+    </a>
+    <a href="#" class="nav-item" id="nav-chart" onclick="showSection('chart', this)">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M2 14 L5 9 L8 11 L11 5 L14 8 L17 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Chart Explorer</span>
+    </a>
+    <a href="#" class="nav-item" id="nav-movers" onclick="showSection('movers', this)">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2v14M4 7l5-5 5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Market Movers</span>
+    </a>
+
+    <div class="nav-section-label" style="margin-top:24px;">Tools</div>
+    <a href="#" class="nav-item" id="nav-search" onclick="showSection('search', this)">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="8" cy="8" r="5" stroke="currentColor" stroke-width="1.6"/><path d="M12 12L16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>Symbol Search</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="market-status" id="marketStatusBadge">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="marketStatusText">Checking...</span>
+    </div>
+    <div class="last-update" id="lastUpdateLabel">Last update: —</div>
+  </div>
+</aside>
+
+<main class="main" id="main">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5H17M3 10H17M3 15H11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <div class="search-bar-top">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <input type="text" id="topSearchInput" placeholder="Search symbol, e.g. AAPL, TSLA..." autocomplete="off" />
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn refresh-btn" id="refreshBtn" title="Refresh data">
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M14.5 8.5A6 6 0 1 1 8.5 2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14.5 2.5V6.5H10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="time-display" id="timeDisplay">—</div>
+    </div>
+  </header>
+
+  <section class="section active" id="section-dashboard">
+    <div class="section-heading">
+      <h1>Dashboard</h1>
+      <p class="subheading">Real-time overview of the market</p>
+    </div>
+
+    <div class="index-grid" id="indexGrid">
+      
+      <div class="index-card skeleton"><div class="sk-line sk-title"></div><div class="sk-line sk-val"></div><div class="sk-line sk-sub"></div></div>
+      <div class="index-card skeleton"><div class="sk-line sk-title"></div><div class="sk-line sk-val"></div><div class="sk-line sk-sub"></div></div>
+      <div class="index-card skeleton"><div class="sk-line sk-title"></div><div class="sk-line sk-val"></div><div class="sk-line sk-sub"></div></div>
+      <div class="index-card skeleton"><div class="sk-line sk-title"></div><div class="sk-line sk-val"></div><div class="sk-line sk-sub"></div></div>
+    </div>
+
+    <div class="dashboard-row">
+      
+      <div class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="dashChartTitle">AAPL — 1D Price</h2>
+            <div class="card-badge" id="dashChartBadge">—</div>
+          </div>
+          <div class="pill-group" id="intervalPills">
+            <button class="pill active" data-interval="1min">1m</button>
+            <button class="pill" data-interval="5min">5m</button>
+            <button class="pill" data-interval="15min">15m</button>
+            <button class="pill" data-interval="1h">1H</button>
+            <button class="pill" data-interval="1day">1D</button>
+          </div>
+        </div>
+        <div class="chart-wrap" id="dashboardChartWrap">
+          <div class="chart-loader" id="dashboardLoader"><div class="spinner"></div></div>
+          <canvas id="dashboardChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card movers-mini-card">
+        <div class="card-header">
+          <h2 class="card-title">Quick Watch</h2>
+          <button class="text-btn" onclick="showSection('watchlist', document.getElementById('nav-watchlist'))">View all</button>
+        </div>
+        <div class="movers-list" id="quickWatchList">
+          
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 24px;">
+      <div class="card-header">
+        <h2 class="card-title">Watchlist Overview</h2>
+        <div class="card-badge" id="watchlistCount">0 symbols</div>
+      </div>
+      <div class="table-wrap">
+        <table class="stock-table" id="dashboardTable">
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Name</th>
+              <th>Price</th>
+              <th>Change</th>
+              <th>% Change</th>
+              <th>Open</th>
+              <th>High</th>
+              <th>Low</th>
+              <th>Volume</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="dashboardTableBody">
+            
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="section-watchlist">
+    <div class="section-heading">
+      <h1>Watchlist</h1>
+      <p class="subheading">Track your favourite symbols</p>
+    </div>
+    <div class="card" style="margin-bottom:24px;">
+      <div class="add-symbol-form">
+        <div class="input-wrap">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input type="text" id="addSymbolInput" placeholder="Enter symbol (e.g. MSFT, GOOGL...)" />
+        </div>
+        <button class="btn-primary" id="addSymbolBtn">+ Add Symbol</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table class="stock-table" id="watchlistTable">
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Name</th>
+              <th>Price</th>
+              <th>Change</th>
+              <th>% Change</th>
+              <th>High</th>
+              <th>Low</th>
+              <th>Volume</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="watchlistTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="section-chart">
+    <div class="section-heading">
+      <h1>Chart Explorer</h1>
+      <p class="subheading">Deep-dive into any symbol's price history</p>
+    </div>
+    <div class="card" style="margin-bottom:24px;">
+      <div class="chart-controls">
+        <div class="input-wrap" style="flex:1; max-width:320px;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input type="text" id="chartSymbolInput" placeholder="Symbol, e.g. TSLA" value="TSLA" />
+        </div>
+        <div class="pill-group" id="chartIntervalPills">
+          <button class="pill active" data-interval="1min">1m</button>
+          <button class="pill" data-interval="5min">5m</button>
+          <button class="pill" data-interval="15min">15m</button>
+          <button class="pill" data-interval="1h">1H</button>
+          <button class="pill" data-interval="1day">1D</button>
+          <button class="pill" data-interval="1week">1W</button>
+        </div>
+        <button class="btn-primary" id="loadChartBtn">Load Chart</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="explorerChartTitle">TSLA — Chart</h2>
+          <div class="chart-meta-row" id="explorerMeta"></div>
+        </div>
+        <div class="chart-type-btns">
+          <button class="pill active" id="chartTypeLine" onclick="setChartType('line')">Line</button>
+          <button class="pill" id="chartTypeBar" onclick="setChartType('bar')">Bar</button>
+        </div>
+      </div>
+      <div class="chart-wrap large-chart" id="explorerChartWrap">
+        <div class="chart-loader" id="explorerLoader"><div class="spinner"></div></div>
+        <canvas id="explorerChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="section-movers">
+    <div class="section-heading">
+      <h1>Market Movers</h1>
+      <p class="subheading">Top gainers and notable movers from your watchlist</p>
+    </div>
+    <div class="movers-grid">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">🚀 Top Gainers</h2></div>
+        <div class="movers-list gainers" id="gainersList"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">📉 Top Losers</h2></div>
+        <div class="movers-list losers" id="losersList"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">🔥 Most Active</h2></div>
+        <div class="movers-list active-list" id="activeList"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="section-search">
+    <div class="section-heading">
+      <h1>Symbol Search</h1>
+      <p class="subheading">Find stocks, ETFs, indices and more</p>
+    </div>
+    <div class="card" style="margin-bottom:24px;">
+      <div class="add-symbol-form">
+        <div class="input-wrap" style="flex:1;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11L14.5 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input type="text" id="symbolSearchInput" placeholder="Search for any symbol or company name..." />
+        </div>
+        <button class="btn-primary" id="symbolSearchBtn">Search</button>
+      </div>
+    </div>
+    <div class="card" id="searchResultsCard" style="display:none;">
+      <div class="card-header">
+        <h2 class="card-title">Results</h2>
+        <div class="card-badge" id="searchResultCount">—</div>
+      </div>
+      <div class="table-wrap">
+        <table class="stock-table">
+          <thead>
+            <tr><th>Symbol</th><th>Name</th><th>Type</th><th>Exchange</th><th>Currency</th><th>Action</th></tr>
+          </thead>
+          <tbody id="searchResultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="modal-overlay" id="stockModal" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-header">
+      <div>
+        <h2 class="modal-title" id="modalTitle">—</h2>
+        <div class="modal-sub" id="modalSub">—</div>
+      </div>
+      <div class="modal-price-group">
+        <div class="modal-price" id="modalPrice">—</div>
+        <div class="modal-change" id="modalChange">—</div>
+      </div>
+    </div>
+    <div class="chart-wrap modal-chart-wrap" id="modalChartWrap">
+      <div class="chart-loader" id="modalLoader"><div class="spinner"></div></div>
+      <canvas id="modalChart"></canvas>
+    </div>
+    <div class="modal-stats" id="modalStats"></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
